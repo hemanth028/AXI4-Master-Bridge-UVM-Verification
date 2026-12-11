@@ -19,39 +19,21 @@ class m_axi_mon extends uvm_monitor;
 
     task run_phase(uvm_phase phase);
         
-<<<<<<< HEAD
-        // Wait for reset event (kept exactly as in your original draft) 
-=======
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
         wait(vif.ARESET_n);
         
         forever begin
 
 			@(vif.mon_cb);
             
-<<<<<<< HEAD
-            // 1. Detect the User-Side Command Handshake on the bus
-            if (vif.mon_cb.user_cmd_valid && vif.mon_cb.user_cmd_ready) begin
-                
-                // Create a new transaction item to avoid overwriting previous data 
-                tx = m_axi_tx::type_id::create("tx");
-
-                // Sample user-side command parameters
-=======
             if (vif.mon_cb.user_cmd_valid && vif.mon_cb.user_cmd_ready) begin
                 
                 tx = m_axi_tx::type_id::create("tx");
 
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
                 tx.user_start_addr  = vif.mon_cb.user_start_addr;
                 tx.user_total_bytes = vif.mon_cb.user_total_bytes;
                 tx.user_rnw         = vif.mon_cb.user_rnw;
                 tx.user_burst       = vif.mon_cb.user_burst;
 
-<<<<<<< HEAD
-                // Passively read/sample the physical AXI AW or AR channel outputs of the DUT 
-=======
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
                 if (tx.user_rnw == 1'b0) begin : CAPTURE_AXI_AW
                     tx.m_axi_awid    = vif.mon_cb.m_axi_awid;
                     tx.m_axi_awaddr  = vif.mon_cb.m_axi_awaddr;
@@ -70,10 +52,6 @@ class m_axi_mon extends uvm_monitor;
 					tx.m_axi_arready = vif.mon_cb.m_axi_arready;
                 end
 
-<<<<<<< HEAD
-                // Calculate the expected number of words for this burst
-=======
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
                 num_beats = (tx.user_total_bytes + (`DATA_WIDTH/8) - 1) / (`DATA_WIDTH/8);
 
                 if (tx.user_rnw == 1'b0) begin : TRACK_WRITE_BURST
@@ -82,21 +60,6 @@ class m_axi_mon extends uvm_monitor;
                  //   tx.user_tx_wstrb = new[num_beats];
 
                     for (int i = 0; i < num_beats; i++) begin
-<<<<<<< HEAD
-                        // Wait for the next clock edge 
-                        @(vif.mon_cb);
-                        
-                        // Loop until the write data channel handshakes 
-                        while (!(vif.mon_cb.user_tx_valid && vif.mon_cb.user_tx_ready)) begin
-                            @(vif.mon_cb);
-                        end
-
-                        // Sample payload and strobes
-                        tx.user_tx_data[i]  = vif.mon_cb.user_tx_data;
-                        tx.user_tx_wstrb = vif.mon_cb.user_tx_wstrb;
-
-                        // Passively read/sample physical AXI W-channel outputs 
-=======
                         @(vif.mon_cb);
                         
                         while (!(vif.mon_cb.user_tx_valid && vif.mon_cb.user_tx_ready)) begin
@@ -105,7 +68,6 @@ class m_axi_mon extends uvm_monitor;
                         tx.user_tx_data[i]  = vif.mon_cb.user_tx_data;
                         tx.user_tx_wstrb = vif.mon_cb.user_tx_wstrb;
 
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
                         tx.m_axi_wdata   = vif.mon_cb.m_axi_wdata;
                         tx.m_axi_wstrb   = vif.mon_cb.m_axi_wstrb;
                         tx.m_axi_wlast   = vif.mon_cb.m_axi_wlast;
@@ -113,19 +75,11 @@ class m_axi_mon extends uvm_monitor;
 						  tx.m_axi_wready  = vif.mon_cb.m_axi_wready; 
                     end
 
-<<<<<<< HEAD
-                    // Wait for the write response handshake (completion or error) 
-=======
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
                     @(vif.mon_cb);
                     while (!(vif.mon_cb.write_complete || vif.mon_cb.write_error)) begin
                         @(vif.mon_cb);
                     end
 
-<<<<<<< HEAD
-                    // Capture status outputs and AXI response signals 
-=======
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
                     tx.write_complete = vif.mon_cb.write_complete;
                     tx.write_error    = vif.mon_cb.write_error;
                     tx.m_axi_bready   = vif.mon_cb.m_axi_bready;
@@ -140,31 +94,10 @@ class m_axi_mon extends uvm_monitor;
                     for (int i = 0; i < num_beats; i++) begin
                         @(vif.mon_cb);
                         
-<<<<<<< HEAD
-                        // Loop until the read data channel handshakes 
-=======
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
                         while (!(vif.mon_cb.user_rx_valid && vif.mon_cb.user_rx_ready)) begin
                             @(vif.mon_cb);
                         end
 
-<<<<<<< HEAD
-                        // Sample incoming read payload and AXI R-channel outputs 
-                        tx.user_rx_data[i] = vif.mon_cb.user_rx_data;
-                        tx.m_axi_rready    = vif.mon_cb.m_axi_rready;
-						tx.m_axi_rid       = vif.mon_cb.m_axi_rid;    // <-- NEW: Captured 
-                        tx.m_axi_rdata     = vif.mon_cb.m_axi_rdata;  // <-- NEW: Captured 
-                        tx.m_axi_rresp     = vif.mon_cb.m_axi_rresp;  // <-- NEW: Captured 
-                        tx.m_axi_rlast     = vif.mon_cb.m_axi_rlast;  // <-- NEW: Captured 
-                        tx.m_axi_rvalid    = vif.mon_cb.m_axi_rvalid; 
-                    end
-
-                    // Capture read status outputs 
-                    tx.read_error     = vif.mon_cb.read_error;
-                end
-
-                // 4. Broadcast the completed transaction to Scoreboard/Coverage 
-=======
                         tx.user_rx_data[i] = vif.mon_cb.user_rx_data;
                         tx.m_axi_rready    = vif.mon_cb.m_axi_rready;
 						tx.m_axi_rid       = vif.mon_cb.m_axi_rid;    
@@ -177,7 +110,6 @@ class m_axi_mon extends uvm_monitor;
                     tx.read_error     = vif.mon_cb.read_error;
                 end
 
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
 				tx.print();		
                 ap_port.write(tx);
             end

@@ -132,42 +132,12 @@ module m_axi_sva #(
     assert_raw_hazard_stall: assert property (p_raw_hazard_stall)
         else $error("SVA ERROR: new ARVALID presented during an active RAW hazard");
 
-<<<<<<< HEAD
-	property aw_4kb_crossing;
-    	@(posedge clk) disable iff (!rst_n)
-   		m_axi_awvalid |-> (m_axi_awaddr[31:12] == aw_end_addr[31:12]);
-	endproperty
-	
-	assert_aw_4kb_crossing: assert property (aw_4kb_crossing)
-		//$display("within the 4KB boundary......");
-		else $error("SVA ERROR:4KB Boundary !!!!");
-	
-	property ar_stability;
-    @(posedge clk) disable iff (!rst_n)
-    	(m_axi_arvalid && !m_axi_arready) |=>(m_axi_arvalid && $stable(m_axi_araddr) && $stable(m_axi_arlen) && $stable(m_axi_arsize) && $stable(m_axi_arburst));
-	endproperty
-	assert_ar_stability: assert property (ar_stability)
-   		 else $error("SVA ERROR: AR address or control signals changed prematurely!");
-	 
-	property p_wcount_reset;
-        (m_axi_wvalid && m_axi_wready && m_axi_wlast) |=> (dut.w_driver_inst.beat_counter == 8'd0);
-    endproperty
-    assert_wcount_reset: assert property (p_wcount_reset)
-        else $error("SVA ERROR: W beat counter not cleared after WLAST");
-		
-	property w_stability;
-        (m_axi_wvalid && !m_axi_wready) |=>
-            (m_axi_wvalid && $stable(m_axi_wdata) && $stable(m_axi_wstrb) && $stable(m_axi_wlast));
-    endproperty
-    assert_w_stability: assert property (w_stability)
-=======
     //AW command FIFO
     property p_aw_cmd_no_overflow;
         aw_cmd_full |-> !aw_cmd_push;
     endproperty
     assert_aw_cmd_no_overflow: assert property (p_aw_cmd_no_overflow)
         else $error("SVA ERROR: Write Command FIFO overflow (push while full)");
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
 
     property p_aw_cmd_no_underflow;
         aw_cmd_empty |-> !aw_cmd_pop;

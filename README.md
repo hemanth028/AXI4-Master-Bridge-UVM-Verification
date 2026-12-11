@@ -103,4 +103,10 @@ Result: **[5 of 5] detected.** testing here also led to replacing the first scor
 
 - **RAW hazard** — The RTL keeps one active-write address register, so read-after-write protection is only guaranteed with one write in flight. With several outstanding writes, a read can be issued before an older write to its address completes (`test_raw_b2b` reports this).
 - **Unaligned transfers** — `AxLEN` does not include the start offset, and the scoreboard only checks aligned transfers.
+<<<<<<< Updated upstream
 - **Serial monitor** — The old monitor used for coverage handles one transaction at a time, so functional coverage is sampled from the serial tests, not the stress tests.
+=======
+- **WRAP bursts** — Address wrap boundaries are not implemented.
+- **Scoreboard scope** — It does not check write strobes, `AxSIZE`/`AxBURST`, the outstanding limit, or RAW ordering.
+- **Serial monitor** — The old monitor used for coverage handles one transaction at a time, so functional coverage is sampled from the serial tests, not the stress tests.
+>>>>>>> Stashed changes
