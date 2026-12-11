@@ -47,19 +47,6 @@ Class-based UVM testbench built from scratch.
 
 A dedicated module (`m_axi_sva`) is bound inside the DUT (`master_top`):
 
-<<<<<<< HEAD
-- **Protocol Handshake Stability** — Once `AWVALID`, `ARVALID`, `WVALID`, `BVALID`, or `RVALID` goes high, it (and its payload) remains asserted and stable until the corresponding `READY` signal handshakes.
-- **FIFO Safety** — Internal command FIFOs never overflow (pushed when full) or underflow (popped when empty).
-- **Memory Boundary Protection** — No AXI burst crosses a 4KB boundary, verified by calculating the exact end address of each burst.
-- **Strobe Masking** — The DUT correctly applies the starting offset mask to `m_axi_wstrb` on the first beat of unaligned transfers.
-- **RAW Hazard Blocking** — The AR channel remains stalled during active address hazards.
-- **W-Channel Stability** — `WDATA`, `WSTRB` and `WLAST` stay stable while `WVALID && !WREADY`.
-- **AR 4KB Boundary Check** — The 4KB end-address check is now applied to the read address channel as well as the write address channel.
-- **WLAST Checking** — `WLAST` must be asserted on the last beat of a burst (including single-beat bursts), must not be asserted on any earlier beat, and the W beat counter must clear after the last beat is accepted.
-- **RAW Hazard Antecedent Refined** — A hazard must block a *new* `ARVALID`. Once `ARVALID` has already been presented it has to be held until `ARREADY` (AXI rule), so a hazard that appears while an AR is already pending is not treated as a violation.
-  
-**Vacuous assertions (intentional):** Two assertions, the **B-channel stability** and **R-channel stability** checks, are reported as vacuous (zero attempts). Their antecedents (`BVALID && !BREADY`, `RVALID && !RREADY`) can never occur in this testbench because the ready signals are hardwired and no `r_stall` ever happens. These conditions were deliberately **left in the SVA module** because they are required to catch real violations in a real system where the interconnect can back-pressure these channels.
-=======
 - **Protocol Handshake Stability** — Once `AWVALID`, `ARVALID`, `WVALID`, `BVALID` or `RVALID` is high, it and its payload stay stable until the matching `READY`.
 - **FIFO Safety** — The write command FIFO is never pushed when full or popped when empty.
 - **Memory Boundary Protection** — No AW or AR burst crosses a 4KB boundary, checked from the end address of each burst.
@@ -69,7 +56,6 @@ A dedicated module (`m_axi_sva`) is bound inside the DUT (`master_top`):
 - **Cover Directives** — `cover property` for AW/AR/W/R stalls, RAW hazard, AW command FIFO full and single-beat `WLAST`, so a zero-attempt assertion can be told apart from a scenario that never happened.
 
 **Vacuous assertions:** `assert_b_stability` can never trigger because `BREADY` is tied to 1 in the RTL. It is kept in the module because a design with a back-pressuring `BREADY` needs it.
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
 
 ---
 
@@ -79,18 +65,6 @@ A UVM subscriber (`m_axi_cov`) holds the covergroup.
 
 **Coverpoints:**
 - Read vs. write direction
-<<<<<<< HEAD
-- Burst types (`FIXED`, `INCR`, `WRAP`)
-- Unaligned address starting offsets (`0`, `1`, `2`, `3`)
-- Transfer payload size ranges 
-- Physical AXI burst lengths (`AWLEN` ranges)
-- AXI bus write/read response codes (`OKAY`, `SLVERR`, `DECERR`)
-- DUT sticky error outputs (`write_error`, `read_error`)
-- **Crosses**  and so on...
-<img width="1664" height="639" alt="{7BF8DFDD-92CD-4308-944F-CA2D53D7F5EF}" src="https://github.com/user-attachments/assets/0afb3766-f126-4147-b02a-104188024a89" />
-
-**Note on the report image:** The misses shown are expected, not missing stimulus. There is no `r_stall` scenario because the corresponding ready signal is hardwired in the testbench, so the `r_stall` cover directive can never be hit, and the two stability assertions tied to those hardwired signals stay vacuous. The checks are kept in the design because they are needed for real-system scenarios, so these items are documented as waived rather than removed.
-=======
 - Burst type (`FIXED`, `INCR`, `WRAP`)
 - Payload size ranges: tiny, small, medium, large, xl (129–1024), huge (1025–4096), jumbo (4097–8192)
 - Write response code (sampled for writes only) and read response code (sampled for reads only): `OKAY`, `SLVERR`, `DECERR`
@@ -132,4 +106,3 @@ Result: **[5 of 5] detected.** testing here also led to replacing the first scor
 - **WRAP bursts** — Address wrap boundaries are not implemented.
 - **Scoreboard scope** — It does not check write strobes, `AxSIZE`/`AxBURST`, the outstanding limit, or RAW ordering.
 - **Serial monitor** — The old monitor used for coverage handles one transaction at a time, so functional coverage is sampled from the serial tests, not the stress tests.
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
