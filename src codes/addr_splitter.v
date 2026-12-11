@@ -20,7 +20,8 @@ module transaction_splitter #(
     output reg  [7:0]             cmd_axi_len, // Beats - 1
     output reg                    cmd_wr_rd,
     output reg  [1:0]             cmd_burst,
-    output reg  [2:0]             cmd_offset
+    output reg  [2:0]             cmd_offset,
+    output wire                   cur_rnw      // direction of the command being split
 );
 
     localparam IDLE  = 1'b0;
@@ -31,6 +32,7 @@ module transaction_splitter #(
     reg [31:0]           rem_bytes;
     reg                  rnw_reg;
     reg [1:0]            burst_reg;  
+    assign cur_rnw = rnw_reg;
 
     
     wire [2:0] start_offset = start_addr[$clog2(BYTES)-1:0];//this points to the exact lane to start with    
@@ -41,9 +43,14 @@ module transaction_splitter #(
     wire [31:0] max_axi_bytes = 256 * BYTES;
 
     // Select the minimum of rem_bytes, bytes_to_4k, and max_axi_bytes
-    wire [31:0] min_1 = (rem_bytes < bytes_to_4k) ? rem_bytes : bytes_to_4k;
-    wire [31:0] burst_bytes = (min_1 < max_axi_bytes) ? min_1 : max_axi_bytes;
-    wire [31:0] total_bytes = (state == IDLE) ? (burst_bytes + start_offset) : burst_bytes;//here we count the unalligned start (to calc beat count)
+  //  wire [31:0] min_1 = (rem_bytes < bytes_to_4k) ? rem_bytes : bytes_to_4k;
+    `ifdef BUG_1
+    	wire [31:0] min_1 = rem_bytes;
+	`else
+    	wire [31:0] min_1 = (rem_bytes < bytes_to_4k) ? rem_bytes : bytes_to_4k;
+	`endif
+	 wire [31:0] burst_bytes = (min_1 < max_axi_bytes) ? min_1 : max_axi_bytes;
+     wire [31:0] total_bytes = (state == IDLE) ? (burst_bytes + start_offset) : burst_bytes;//here we count the unalligned start (to calc beat count)
     // AxLEN signal calculation
   //  wire [7:0] calc_axi_len = (total_bytes / BYTES) - 1; faillin for odd no of bytes eg:9
       wire [7:0] calc_axi_len = ((total_bytes + BYTES - 1) / BYTES) - 1;    
@@ -60,6 +67,8 @@ module transaction_splitter #(
             curr_addr   <= 0;
             rem_bytes   <= 0;
             rnw_reg     <= 0;
+            burst_reg   <= 0;
+            cmd_burst   <= 0;
             start_offset_reg<=0;
             cmd_offset<=0;
         end else begin
@@ -81,7 +90,7 @@ module transaction_splitter #(
                 end
 
                 SPLIT: begin
-                    if (!fifo_full) begin
+                    if (!fifo_full && !cmd_valid) begin
                         cmd_valid   <= 1'b1;
                         cmd_addr    <= curr_addr;
                         cmd_axi_len <= calc_axi_len;
@@ -105,4 +114,3 @@ module transaction_splitter #(
     end
 
 endmodule
-

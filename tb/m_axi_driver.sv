@@ -1,204 +1,357 @@
+
 class m_axi_driver extends uvm_driver#(m_axi_tx);
 	`uvm_component_utils(m_axi_driver)
 
 	`NEW_COMP
 	virtual m_axi_intf vif;
+
+	// slave behaviour controls
+	int aw_ready_pct = 100;
+	int ar_ready_pct = 100;
+	int w_ready_pct  = 100;
+	int b_dly_min    = 2;
+	int b_dly_max    = 2;
+	int r_start_dly  = 2;
+	int r_gap_max    = 0;
+	int rx_ready_pct = 100;
+	int okay_pct_b   = 100;
+	int okay_pct_r   = 100;
+	int back_to_back = 0;
+
+	// slave burst tracking
+	int rd_len_q[$];
+	int wb_q[$];
+	int b_pend = 0;
+	int aw_cnt = 0;
+	int b_cnt  = 0;
+	int ar_cnt = 0;
+	int rd_cnt = 0;
+	int exp_wr = 0;
+	int exp_rd = 0;
+
 	function void build_phase(uvm_phase phase);
 		super.build_phase(phase);
+
 		`uvm_info("DRIVER","build_phase of driver",UVM_HIGH)
-		if(!uvm_config_db#(virtual m_axi_intf)::get(this,"","VIF",vif))begin
+
+		if(!uvm_config_db#(virtual m_axi_intf)::get(this,"","VIF",vif)) begin
 			`uvm_fatal("DRIVER","failed getting vif")
 		end
-		else 
-			`uvm_info("DRIVER","successful retrival of vif",UVM_HIGH)
-	endfunction	
+		else begin
+			`uvm_info("DRIVER","successful retrieval of vif",UVM_HIGH)
+		end
+		void'(uvm_config_db#(int)::get(this,"","aw_ready_pct",aw_ready_pct));
+		void'(uvm_config_db#(int)::get(this,"","ar_ready_pct",ar_ready_pct));
+		void'(uvm_config_db#(int)::get(this,"","w_ready_pct",w_ready_pct));
+		void'(uvm_config_db#(int)::get(this,"","b_dly_min",b_dly_min));
+		void'(uvm_config_db#(int)::get(this,"","b_dly_max",b_dly_max));
+		void'(uvm_config_db#(int)::get(this,"","r_start_dly",r_start_dly));
+		void'(uvm_config_db#(int)::get(this,"","r_gap_max",r_gap_max));
+		void'(uvm_config_db#(int)::get(this,"","rx_ready_pct",rx_ready_pct));
+		void'(uvm_config_db#(int)::get(this,"","okay_pct_b",okay_pct_b));
+		void'(uvm_config_db#(int)::get(this,"","okay_pct_r",okay_pct_r));
+		void'(uvm_config_db#(int)::get(this,"","back_to_back",back_to_back));
+
+		if(b_dly_max < b_dly_min)
+			b_dly_max = b_dly_min;
+	endfunction
+
 
 	task run_phase(uvm_phase phase);
 
-		vif.drv_cb.user_cmd_valid   <= 1'b0;
-        vif.drv_cb.user_tx_valid    <= 1'b0;
-        vif.drv_cb.user_rx_ready    <= 1'b0;
-        vif.drv_cb.user_start_addr  <= 0;
-        vif.drv_cb.user_total_bytes <= 0;
-        vif.drv_cb.user_rnw         <= 1'b0;
-        vif.drv_cb.user_burst       <= 2'b00;
-        vif.drv_cb.user_tx_data     <= 0;
-        vif.drv_cb.user_tx_wstrb    <= 0;
+		vif.drv_cb.user_cmd_valid   <= 0;
+		vif.drv_cb.user_tx_valid    <= 0;
+		vif.drv_cb.user_rx_ready    <= 0;
+		vif.drv_cb.user_start_addr  <= 0;
+		vif.drv_cb.user_total_bytes <= 0;
+		vif.drv_cb.user_rnw         <= 0;
+		vif.drv_cb.user_burst       <= 0;
+		vif.drv_cb.user_tx_data     <= 0;
+		vif.drv_cb.user_tx_wstrb    <= 0;
 
+<<<<<<< HEAD
        
         vif.drv_cb.m_axi_awready    <= 1'b0;
         vif.drv_cb.m_axi_wready     <= 1'b0;
         vif.drv_cb.m_axi_arready    <= 1'b0;
         vif.drv_cb.m_axi_bvalid     <= 1'b0;
         vif.drv_cb.m_axi_rvalid     <= 1'b0;
+=======
+		vif.drv_cb.m_axi_awready <= 0;
+		vif.drv_cb.m_axi_wready  <= 0;
+		vif.drv_cb.m_axi_arready <= 0;
+		vif.drv_cb.m_axi_bvalid  <= 0;
+		vif.drv_cb.m_axi_bid     <= 0;
+		vif.drv_cb.m_axi_bresp   <= 0;
+		vif.drv_cb.m_axi_rvalid  <= 0;
+		vif.drv_cb.m_axi_rid     <= 0;
+		vif.drv_cb.m_axi_rdata   <= 0;
+		vif.drv_cb.m_axi_rresp   <= 0;
+		vif.drv_cb.m_axi_rlast   <= 0;
 
-		@(posedge vif.ACLK);
-	//	while(!vif.ARESET_n) @(posedge vif.ACLK);
+		wait(vif.ARESET_n === 1'b1);
+		@(vif.drv_cb);
+
+		fork
+			aw_channel();
+			ar_channel();
+			w_channel();
+			b_channel();
+			r_channel();
+			rx_ready_gen();
+		join_none
+>>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
+
 		forever begin
 			seq_item_port.get_next_item(req);
 			drive_item(req);
-			req.print();
-			seq_item_port.item_done();		
+			seq_item_port.item_done();
 		end
 	endtask
-task drive_item(m_axi_tx tx);
 
-  //  while (!vif.ARESET_n)
-    //    @(posedge vif.ACLK);
+	task drive_item(m_axi_tx tx);
+		bit [31:0] cur;
+		int rem, to4k, bb, len;
+		int tot_beats;
 
-    fork
+		tot_beats = 0;
+		cur = tx.user_start_addr;
+		rem = tx.user_total_bytes;
 
+<<<<<<< HEAD
        // Command / Address Channel (AW/AR)
 
         begin : cmd_thread
+=======
+		// split transaction based on 4KB boundary and maximum burst size
+		while(rem > 0) begin
+			to4k = 4096 - cur[11:0];
+			bb = rem;
+>>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
 
-            // User command
-            vif.drv_cb.user_cmd_valid <= 1'b1;
-				
-         //   if (vif.drv_cb.user_cmd_valid && vif.drv_cb.user_cmd_ready) 
-		//		`uvm_info("HANDSHAKING_DRV",$sprintf("VALUE OF CMD_VALID %b AND READY %b ",vif.drv_cb.user_cmd_valid , vif.drv_cb.user_cmd_ready),UVM_HIGH)
-		
-          		wait(vif.drv_cb.user_cmd_ready);
-				wait(vif.drv_cb.user_cmd_valid);
-				vif.drv_cb.user_start_addr  <= req.user_start_addr;
-                vif.drv_cb.user_total_bytes <= req.user_total_bytes;
-                vif.drv_cb.user_rnw         <= req.user_rnw;
-                vif.drv_cb.user_burst       <= req.user_burst;
-            
-			@(posedge vif.drv_cb);
-      //      vif.drv_cb.user_cmd_valid <= 1'b0;
+			if(to4k < bb) bb = to4k;
+			if(bb > 1024) bb = 1024;
 
+<<<<<<< HEAD
             vif.drv_cb.m_axi_awready <= 1'b1;
             vif.drv_cb.m_axi_arready <= 1'b1;
+=======
+			len = ((bb + (`DATA_WIDTH/8) - 1) / (`DATA_WIDTH/8)) - 1;
+			tot_beats = tot_beats + len + 1;
+>>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
 
-            if (req.user_rnw == 1'b0) begin
-                // ---------------- WRITE ADDRESS ----------------
+			if(tx.user_rnw) begin
+				rd_len_q.push_back(len);
+				exp_rd++;
+			end
+			else begin
+				wb_q.push_back(len+1);
+				exp_wr++;
+			end
 
-               // if (vif.drv_cb.m_axi_awready && vif.drv_cb.m_axi_awvalid) begin
-					wait(vif.drv_cb.m_axi_awready);
-					wait(vif.drv_cb.m_axi_awvalid);
-                    req.m_axi_awid    = vif.drv_cb.m_axi_awid;
-                    req.m_axi_awaddr  = vif.drv_cb.m_axi_awaddr;
-                    req.m_axi_awlen   = vif.drv_cb.m_axi_awlen;
-                    req.m_axi_awsize  = vif.drv_cb.m_axi_awsize;
-                    req.m_axi_awburst = vif.drv_cb.m_axi_awburst;
-                    req.m_axi_awvalid = vif.drv_cb.m_axi_awvalid;
-              //  end
-             ///   else begin
-              //      @(posedge vif.drv_cb);
-              //  end
-		
-            end
-            else begin
-                // ---------------- READ ADDRESS ----------------
-				wait(vif.drv_cb.m_axi_arready);
-				wait(vif.drv_cb.m_axi_arvalid);
-                req.m_axi_arid    = vif.drv_cb.m_axi_arid;
-                req.m_axi_araddr  = vif.drv_cb.m_axi_araddr;
-                req.m_axi_arlen   = vif.drv_cb.m_axi_arlen;
-                req.m_axi_arsize  = vif.drv_cb.m_axi_arsize;
-                req.m_axi_arburst = vif.drv_cb.m_axi_arburst;
-                req.m_axi_arvalid = vif.drv_cb.m_axi_arvalid;
-            end
+			rem = rem - bb;
+			if(tx.user_burst != 2'b00)
+				cur = cur + bb;
+		end
 
-            @(posedge vif.drv_cb);
+		// send command to DUT
+		vif.drv_cb.user_start_addr  <= tx.user_start_addr;
+		vif.drv_cb.user_total_bytes <= tx.user_total_bytes;
+		vif.drv_cb.user_rnw         <= tx.user_rnw;
+		vif.drv_cb.user_burst       <= tx.user_burst;
+		vif.drv_cb.user_cmd_valid   <= 1;
 
-            vif.drv_cb.m_axi_awready <= 1'b0;
-            vif.drv_cb.m_axi_arready <= 1'b0;
+		@(vif.drv_cb);
+		while(!vif.drv_cb.user_cmd_ready)
+			@(vif.drv_cb);
 
-        end
+		vif.drv_cb.user_cmd_valid <= 0;
+
+		// send write data
+		if(tx.user_rnw == 0) begin
+			vif.drv_cb.user_tx_wstrb <= tx.user_tx_wstrb;
+
+			for(int i = 0; i < tot_beats; i++) begin
+				if(i < tx.user_tx_data.size())
+					vif.drv_cb.user_tx_data <= tx.user_tx_data[i];
+				else
+					vif.drv_cb.user_tx_data <= $urandom;
+
+				vif.drv_cb.user_tx_valid <= 1;
+				@(vif.drv_cb);
+
+				while(!vif.drv_cb.user_tx_ready)
+					@(vif.drv_cb);
+			end
+
+			vif.drv_cb.user_tx_valid <= 0;
+		end
+
+		// wait for transaction completion
+		if(back_to_back == 0)
+			wait_idle(20000);
+	endtask
+
+	// generate random user RX ready
+	task rx_ready_gen();
+		forever begin
+			if($urandom_range(99,0) < rx_ready_pct)
+				vif.drv_cb.user_rx_ready <= 1;
+			else
+				vif.drv_cb.user_rx_ready <= 0;
+
+			@(vif.drv_cb);
+		end
+	endtask
+
+	//slave side
+
+	// write address channel
+	task aw_channel();
+		bit rdy;
+		forever begin
+			rdy = ($urandom_range(99,0) < aw_ready_pct);
+			vif.drv_cb.m_axi_awready <= rdy;
+
+			@(vif.drv_cb);
+
+			if(rdy && vif.drv_cb.m_axi_awvalid)
+				aw_cnt++;
+		end
+	endtask
+
+	// read address channel
+	task ar_channel();
+		bit rdy;
+
+		forever begin
+			rdy = ($urandom_range(99,0) < ar_ready_pct);
+			vif.drv_cb.m_axi_arready <= rdy;
+
+			@(vif.drv_cb);
+
+			if(rdy && vif.drv_cb.m_axi_arvalid)
+				ar_cnt++;
+		end
+	endtask
+
+	// receive write data and count beats
+	task w_channel();
+		bit rdy;
+		int got;
+
+		got = 0;
+
+		forever begin
+			rdy = ($urandom_range(99,0) < w_ready_pct);
+			vif.drv_cb.m_axi_wready <= rdy;
+
+			@(vif.drv_cb);
+
+			if(rdy && vif.drv_cb.m_axi_wvalid && wb_q.size() > 0) begin
+				got++;
+
+				if(got == wb_q[0]) begin
+					got = 0;
+					void'(wb_q.pop_front());
+					b_pend++;
+				end
+			end
+		end
+	endtask
 
 
+<<<<<<< HEAD
        
         // Data Channel (W/B or R)
         
         begin : data_thread
 		            //---------------- WRITE DATA ----------------
             if (req.user_rnw == 1'b0) begin
+=======
+	// generate write response
+	task b_channel();
+		int r;
+>>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
 
-                vif.drv_cb.m_axi_wready <= 1'b1;
-				vif.drv_cb.user_tx_wstrb <= req.user_tx_wstrb;
-				@(posedge vif.ACLK);
-				  req.m_axi_wstrb  = vif.drv_cb.m_axi_wstrb;
-				  req.m_axi_wvalid = vif.drv_cb.m_axi_wvalid;
+		forever begin
+			wait(b_pend > 0);
+			b_pend--;
 
-                for (int i = 0; i <=req.user_tx_data.size(); i++) begin
+			repeat($urandom_range(b_dly_max,b_dly_min))
+				@(vif.drv_cb);
 
-                    vif.drv_cb.user_tx_valid <= 1'b1;
-					
-				    vif.drv_cb.user_tx_data  <= req.user_tx_data[i];
-				//		@(posedge vif.ACLK);
-                  `uvm_info("WRITE_DATA",$sformatf("user_data %h", req.user_tx_data[i]),UVM_HIGH)					  
-				   // req.m_axi_wvalid = vif.drv_cb.m_axi_wvalid;
-						@(posedge vif.ACLK);
-					 
-                   wait (vif.drv_cb.m_axi_wready);
-				   wait(vif.m_axi_wvalid);				
-				     req.m_axi_wdata  = vif.drv_cb.m_axi_wdata;
-                 end
-				 req.m_axi_wlast  = vif.drv_cb.m_axi_wlast;
+			r = $urandom_range(99,0);
 
-             //  vif.drv_cb.user_tx_valid <= 1'b0;
-                vif.drv_cb.m_axi_wready  <= 1'b0;
+			vif.drv_cb.m_axi_bvalid <= 1;
+			vif.drv_cb.m_axi_bid    <= vif.drv_cb.m_axi_awid;
 
-           //     repeat (5)
-                    @(vif.drv_cb);
+			if(r < okay_pct_b)
+				vif.drv_cb.m_axi_bresp <= 2'b00;
+			else if(r % 2 == 0)
+				vif.drv_cb.m_axi_bresp <= 2'b10;
+			else
+				vif.drv_cb.m_axi_bresp <= 2'b11;
 
-                vif.drv_cb.m_axi_bvalid <= 1'b1;
-                vif.drv_cb.m_axi_bid    <= vif.drv_cb.m_axi_awid;
-                vif.drv_cb.m_axi_bresp  <= 2'b00;
+			@(vif.drv_cb);
+			while(!vif.drv_cb.m_axi_bready)
+				@(vif.drv_cb);
 
-                wait (vif.drv_cb.write_complete);
+			vif.drv_cb.m_axi_bvalid <= 0;
+			b_cnt++;
+		end
+	endtask
 
-                req.m_axi_bready  = vif.drv_cb.m_axi_bready;
-                req.write_error   = vif.drv_cb.write_error;
 
-                vif.drv_cb.m_axi_bvalid <= 1'b0;
+	// read data channel
+	task r_channel();
+		int len, started, r;
 
-            end
+		started = 0;
 
-            //---------------- READ DATA ----------------
-            else begin
+		forever begin
+			wait(rd_len_q.size() > 0);
+			wait(ar_cnt > started);
 
-                int num_beats;
+			len = rd_len_q.pop_front();
+			started++;
 
-                num_beats = (req.user_total_bytes + (`DATA_WIDTH/8) - 1) /(`DATA_WIDTH/8);
-				`uvm_info("DRV",$sformatf("num_beats",num_beats),UVM_HIGH)
-                req.user_rx_data = new[num_beats];
+			repeat(r_start_dly)
+				@(vif.drv_cb);
 
-                for (int i = 0; i <num_beats; i++) begin
+			for(int b = 0; b <= len; b++) begin
+				repeat($urandom_range(r_gap_max,0))
+					@(vif.drv_cb);
 
-                    vif.drv_cb.user_rx_ready <= 1'b1;
+				r = $urandom_range(99,0);
 
-                    vif.drv_cb.m_axi_rvalid <= 1'b1;
-                    vif.drv_cb.m_axi_rid    <= vif.drv_cb.m_axi_arid;
-                    vif.drv_cb.m_axi_rresp  <= 2'b00;
-					wait (vif.drv_cb.m_axi_rvalid==1'b1);
-					wait (vif.drv_cb.m_axi_rready==1'b1);
-				    vif.drv_cb.m_axi_rdata  <= $urandom;
-					@(posedge vif.ACLK);
-					`uvm_info("READ_LOOP",$sformatf("VALUE %h  i=%d",vif.drv_cb.m_axi_rdata,i),UVM_HIGH)
+				vif.drv_cb.m_axi_rvalid <= 1;
+				vif.drv_cb.m_axi_rid    <= vif.drv_cb.m_axi_arid;
+				vif.drv_cb.m_axi_rdata  <= $urandom;
 
-                    vif.drv_cb.m_axi_rlast  <= (i == num_beats-1);
-					@(posedge vif.ACLK);
-					req.m_axi_rready    = vif.drv_cb.m_axi_rready;
+				if(r < okay_pct_r)
+					vif.drv_cb.m_axi_rresp <= 2'b00;
+				else if(r % 2 == 0)
+					vif.drv_cb.m_axi_rresp <= 2'b10;
+				else
+					vif.drv_cb.m_axi_rresp <= 2'b11;
 
-                    wait (vif.drv_cb.user_rx_valid);
-					wait (vif.drv_cb.user_rx_ready);					
-                    req.user_rx_data[i] = vif.drv_cb.user_rx_data;
-                end
+				if(b == len)
+					vif.drv_cb.m_axi_rlast <= 1;
+				else
+					vif.drv_cb.m_axi_rlast <= 0;
 
-                vif.drv_cb.user_rx_ready <= 1'b0;
-                vif.drv_cb.m_axi_rvalid  <= 1'b0;
-                vif.drv_cb.m_axi_rlast   <= 1'b0;
+				@(vif.drv_cb);
+				while(!vif.drv_cb.m_axi_rready)
+					@(vif.drv_cb);
 
-                req.read_error = vif.drv_cb.read_error;
+				vif.drv_cb.m_axi_rvalid <= 0;
+				vif.drv_cb.m_axi_rlast  <= 0;
+			end
 
-            end
+			rd_cnt++;
+		end
+	endtask
 
-        end
-
-    join
-	`uvm_info("DRIVE_ITEM","drivers drive_item executed",UVM_HIGH)
-endtask
 endclass
+

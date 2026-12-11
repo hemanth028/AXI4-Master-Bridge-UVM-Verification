@@ -1,24 +1,37 @@
+
 module sync_fifo #(
     parameter DATA_WIDTH = 32,
-    parameter DEPTH = 16
+    parameter DEPTH = 16            // must be a power of two
 )(
     input  wire                  clk,
     input  wire                  rst_n,
     input  wire                  write_en,
     input  wire                  read_en,
     input  wire [DATA_WIDTH-1:0] data_in,
-    output reg  [DATA_WIDTH-1:0] data_out,
-    output wire                  full,   
-    output wire                  empty   
+    output wire [DATA_WIDTH-1:0] data_out,
+    output wire                  full,
+    output wire                  empty
 );
-
-    reg [(DATA_WIDTH-1)+8:0] mem [0:DEPTH-1];
+    reg [DATA_WIDTH-1:0]    mem [0:DEPTH-1];
+    reg [$clog2(DEPTH)-1:0] wr_ptr, rd_ptr;
+    reg                     wr_tgl_flag, rd_tgl_flag;
     integer i;
+<<<<<<< HEAD
     reg [$clog2(DEPTH)-1:0] wr_ptr, rd_ptr; 
     reg wr_tgl_flag, rd_tgl_flag;           //wrapping indication
 	wire do_write = write_en && !full;
     wire do_read  = read_en  && !empty;
 
+=======
+
+    wire do_write = write_en && !full;
+   // wire do_read  = read_en  && !empty;
+	`ifdef BUG_4
+    	wire do_read  = read_en;
+	`else
+    	wire do_read  = read_en  && !empty;
+	`endif
+>>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             wr_ptr      <= 0;
@@ -50,8 +63,14 @@ module sync_fifo #(
     end
 
     assign data_out = mem[rd_ptr];
+<<<<<<< HEAD
     assign empty = (rd_ptr == wr_ptr) && (rd_tgl_flag == wr_tgl_flag);	//ptr at same location and wrapped around at same no of times so empty (ntg to read)
 	assign full  = (rd_ptr == wr_ptr) && (rd_tgl_flag != wr_tgl_flag);  //ptr at same location but wr_ptr is wrapped one extra than read so full .
 endmodule
 
 // separated write and read because in AXI both can occur simultaneously
+=======
+    assign empty = (rd_ptr == wr_ptr) && (rd_tgl_flag == wr_tgl_flag);
+    assign full  = (rd_ptr == wr_ptr) && (rd_tgl_flag != wr_tgl_flag);
+endmodule
+>>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)

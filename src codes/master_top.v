@@ -1,3 +1,4 @@
+
 `include "sync_fifo.v"
 `include "read_issuer.v"
 `include "data_issuer.v"
@@ -105,6 +106,7 @@ module master_top #(
     wire [10:0]            w_cmd_fifo_out;  // 8 + 3 
     wire [DATA_WIDTH-1:0]  tx_data_out;
     wire [DATA_WIDTH-1:0]  rx_data_in;
+    wire [DATA_WIDTH-1:0]  rx_data_out;   // RX FIFO head
     
     // Decoupled FIFO Pop/Write Signals
     wire                  aw_cmd_pop;
@@ -119,7 +121,8 @@ module master_top #(
     wire                  ar_cmd_push = split_cmd_valid && split_cmd_wr_rd;
 
     // Block Splitter if the targeted FIFO runs out of space
-    wire splitter_fifo_full = user_rnw ? ar_cmd_full : (aw_cmd_full || w_cmd_full);
+    wire split_cur_rnw;   // registered direction of the command currently being split
+    wire splitter_fifo_full = split_cur_rnw ? ar_cmd_full : (aw_cmd_full || w_cmd_full);
 
     // Unpack Command FIFO Outputs
     wire [ADDR_WIDTH-1:0] aw_cmd_addr_out = aw_cmd_data_out[ADDR_WIDTH+12:13];//44:13
@@ -229,7 +232,8 @@ module master_top #(
         .cmd_axi_len      (split_cmd_axi_len),
         .cmd_offset       (split_cmd_offset),
         .cmd_wr_rd        (split_cmd_wr_rd),
-        .cmd_burst        (split_cmd_burst)
+        .cmd_burst        (split_cmd_burst),
+        .cur_rnw          (split_cur_rnw)
     );
 
     // 2. Command & Data FIFOs (Encapsulated Storage)
@@ -304,11 +308,13 @@ module master_top #(
         .write_en (rx_data_wr_en),
         .read_en  (user_rx_ready),
         .data_in  (rx_data_in),
-        .data_out (),
+        .data_out (rx_data_out),
         .full     (rx_data_full),
         .empty    (rx_data_empty)
     );
-assign user_rx_data=rx_data_in;
+// FIX: deliver the RX FIFO HEAD (FWFT) - it used to be the live R bus (rx_data_in), so every
+    // queued beat showed the data currently on RDATA instead of its own data.
+    assign user_rx_data = rx_data_out;
     // 3. Address Channel Drivers (AW & AR Issuers)
     
     // Write Address Driver (AW Channel)

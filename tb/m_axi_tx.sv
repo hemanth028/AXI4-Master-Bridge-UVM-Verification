@@ -1,9 +1,8 @@
 class m_axi_tx extends uvm_sequence_item;
 
        	`NEW_OBJ	
-
     // User-Side Inputs
-    rand bit [`ADDR_WIDTH-1:0]     user_start_addr;
+    rand bit [`ADDR_WIDTH-1:0]    user_start_addr;
     rand bit [31:0]               user_total_bytes;
     rand bit                      user_rnw;
     rand bit                      user_cmd_valid;
@@ -18,20 +17,16 @@ class m_axi_tx extends uvm_sequence_item;
     // AXI Bus Response/Slave Inputs (Simulated by the slave agent)
     bit                      	  m_axi_awready;
     rand bit                      m_axi_wready;
-    rand bit [`ID_WIDTH-1:0]       m_axi_bid;
+    rand bit [`ID_WIDTH-1:0]      m_axi_bid;
     rand bit [1:0]                m_axi_bresp;
     rand bit                      m_axi_bvalid;
     rand bit                      m_axi_arready;
-    rand bit [`ID_WIDTH-1:0]       m_axi_rid;
-    rand bit [`DATA_WIDTH-1:0]     m_axi_rdata;
+    rand bit [`ID_WIDTH-1:0]      m_axi_rid;
+    rand bit [`DATA_WIDTH-1:0]    m_axi_rdata;
     rand bit [1:0]                m_axi_rresp;
     rand bit                      m_axi_rlast;
     rand bit                      m_axi_rvalid;
 
-    // =========================================================================
-    // 2. OUTPUT PROPERTIES (Signals captured/read from the DUT) [2]
-    // =========================================================================
-    
     // User-Side Outputs
          bit                      user_cmd_ready;
          bit                      user_tx_ready;
@@ -68,15 +63,22 @@ class m_axi_tx extends uvm_sequence_item;
          bit [2:0]                m_axi_arprot;
          bit                      m_axi_arvalid;
          bit                      m_axi_rready;
-	constraint byte_limit {
-       	 user_total_bytes inside {[1:128]}; 
+    constraint byte_limit {
+        soft user_total_bytes inside {[1:128]};
+    }
+
+    constraint c_align {
+        soft user_start_addr[1:0] == 2'b00;   // unaligned only from seq_unaligned
+    }
+
+    constraint c_wstrb {
+        user_tx_wstrb dist { 4'hF := 70, [4'h0:4'hE] :/ 30 };
     }
 
     constraint valid_burst {
         user_burst inside {2'b00, 2'b01, 2'b10};
     }
 
-    // Auto-sizes input data arrays to match the requested transfer size [2]
     constraint tx_data_size {
         user_tx_data.size()  == ((user_total_bytes + (`DATA_WIDTH/8) - 1) / (`DATA_WIDTH/8));
       //  user_tx_wstrb.size() == user_tx_data.size();

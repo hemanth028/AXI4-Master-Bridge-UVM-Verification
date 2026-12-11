@@ -1,8 +1,5 @@
 interface m_axi_intf(input bit ACLK,input bit ARESET_n);
 
-    // =========================================================================
-    // PHYSICAL WIRE DECLARATIONS
-    // =========================================================================
     // User Command Interface
     logic [`ADDR_WIDTH-1:0]     user_start_addr;
     logic [31:0]               user_total_bytes;
@@ -71,38 +68,25 @@ interface m_axi_intf(input bit ACLK,input bit ARESET_n);
     logic                      m_axi_rready;
 
 
-    // =========================================================================
-    // DRIVER CLOCKING BLOCK (drv_cb)
-    // =========================================================================
     clocking drv_cb @(posedge ACLK);
-        // Timing skew: sample 1ns before posedge, drive 1ns after posedge
         default input #1ns output #1ns; 
-        // Outputs driven by the Driver to the DUT
         output user_start_addr, user_total_bytes, user_rnw, user_burst, user_cmd_valid;
         output user_tx_data, user_tx_valid, user_tx_wstrb, user_rx_ready;
 
-        // Inputs sampled by the Driver from the DUT
         input  user_cmd_ready, user_tx_ready, user_rx_valid, user_rx_data;
         input  write_complete, write_error, read_error;
 
-        // Slave Simulation Interface (Driven by the testbench slave agent)
         output m_axi_awready, m_axi_wready, m_axi_bvalid, m_axi_bid, m_axi_bresp;
         output m_axi_arready, m_axi_rvalid, m_axi_rid, m_axi_rdata, m_axi_rresp, m_axi_rlast;
-
-        // Master outputs (Sampled by the testbench slave agent)
         input  m_axi_awid, m_axi_awaddr, m_axi_awlen, m_axi_awsize, m_axi_awburst, m_axi_awcache, m_axi_awprot, m_axi_awvalid;
         input  m_axi_wdata, m_axi_wstrb, m_axi_wlast, m_axi_wvalid, m_axi_bready;
         input  m_axi_arid, m_axi_araddr, m_axi_arlen, m_axi_arsize, m_axi_arburst, m_axi_arcache, m_axi_arprot, m_axi_arvalid, m_axi_rready;
     endclocking
 
 
-    // =========================================================================
-    // MONITOR CLOCKING BLOCK (mon_cb)
-    // =========================================================================
     clocking mon_cb @(posedge ACLK);
         default input #1ns output #1ns;
 
-        // The Monitor is purely passive; all signals are inputs
         input user_start_addr, user_total_bytes, user_rnw, user_burst, user_cmd_valid, user_cmd_ready;
         input user_tx_data, user_tx_valid, user_tx_wstrb, user_tx_ready;
         input user_rx_data, user_rx_valid, user_rx_ready;

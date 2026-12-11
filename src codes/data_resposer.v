@@ -19,8 +19,15 @@ module data_response #(
             wr_error_sticky <= 1'b0; 
         end else begin
             if (handshake) begin
-                if (BRESP != 2'b00) begin
-                    wr_error_sticky <= 1'b1;
+                //if (BRESP != 2'b00) begin
+				`ifdef BUG_6
+                	if (BRESP == 2'b11) begin
+                    	wr_error_sticky <= 1'b1;
+				`else
+                	if (BRESP != 2'b00) begin
+                    	wr_error_sticky <= 1'b1;
+				`endif
+                   // wr_error_sticky <= 1'b1;
                 end
             end
         end
