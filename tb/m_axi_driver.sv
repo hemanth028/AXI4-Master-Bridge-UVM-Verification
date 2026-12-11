@@ -69,7 +69,6 @@ class m_axi_driver extends uvm_driver#(m_axi_tx);
 		vif.drv_cb.user_tx_data     <= 0;
 		vif.drv_cb.user_tx_wstrb    <= 0;
 
-<<<<<<< Updated upstream
        
         vif.drv_cb.m_axi_awready    <= 1'b0;
         vif.drv_cb.m_axi_wready     <= 1'b0;
@@ -77,8 +76,6 @@ class m_axi_driver extends uvm_driver#(m_axi_tx);
         vif.drv_cb.m_axi_bvalid     <= 1'b0;
         vif.drv_cb.m_axi_rvalid     <= 1'b0;
 
-=======
->>>>>>> Stashed changes
 		vif.drv_cb.m_axi_awready <= 0;
 		vif.drv_cb.m_axi_wready  <= 0;
 		vif.drv_cb.m_axi_arready <= 0;
@@ -119,12 +116,11 @@ class m_axi_driver extends uvm_driver#(m_axi_tx);
 		cur = tx.user_start_addr;
 		rem = tx.user_total_bytes;
 
-<<<<<<< Updated upstream
        // Command / Address Channel (AW/AR)
 
         begin : cmd_thread
-=======
->>>>>>> Stashed changes
+
+
 		// split transaction based on 4KB boundary and maximum burst size
 		while(rem > 0) begin
 			to4k = 4096 - cur[11:0];
@@ -133,7 +129,7 @@ class m_axi_driver extends uvm_driver#(m_axi_tx);
 			if(to4k < bb) bb = to4k;
 			if(bb > 1024) bb = 1024;
 
-<<<<<<< Updated upstream
+
 
             vif.drv_cb.m_axi_awready <= 1'b1;
             vif.drv_cb.m_axi_arready <= 1'b1;
@@ -141,10 +137,10 @@ class m_axi_driver extends uvm_driver#(m_axi_tx);
 			len = ((bb + (`DATA_WIDTH/8) - 1) / (`DATA_WIDTH/8)) - 1;
 			tot_beats = tot_beats + len + 1;
 
-=======
+
 			len = ((bb + (`DATA_WIDTH/8) - 1) / (`DATA_WIDTH/8)) - 1;
 			tot_beats = tot_beats + len + 1;
->>>>>>> Stashed changes
+
 
 			if(tx.user_rnw) begin
 				rd_len_q.push_back(len);
@@ -265,17 +261,17 @@ class m_axi_driver extends uvm_driver#(m_axi_tx);
 			end
 		end
 	endtask
-<<<<<<< Updated upstream
+
        
         // Data Channel (W/B or R)
         
         begin : data_thread
 		            //---------------- WRITE DATA ----------------
             if (req.user_rnw == 1'b0) begin
-=======
 
 
->>>>>>> Stashed changes
+
+
 	// generate write response
 	task b_channel();
 		int r;
