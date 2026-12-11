@@ -69,14 +69,13 @@ class m_axi_driver extends uvm_driver#(m_axi_tx);
 		vif.drv_cb.user_tx_data     <= 0;
 		vif.drv_cb.user_tx_wstrb    <= 0;
 
-<<<<<<< HEAD
        
         vif.drv_cb.m_axi_awready    <= 1'b0;
         vif.drv_cb.m_axi_wready     <= 1'b0;
         vif.drv_cb.m_axi_arready    <= 1'b0;
         vif.drv_cb.m_axi_bvalid     <= 1'b0;
         vif.drv_cb.m_axi_rvalid     <= 1'b0;
-=======
+
 		vif.drv_cb.m_axi_awready <= 0;
 		vif.drv_cb.m_axi_wready  <= 0;
 		vif.drv_cb.m_axi_arready <= 0;
@@ -100,7 +99,6 @@ class m_axi_driver extends uvm_driver#(m_axi_tx);
 			r_channel();
 			rx_ready_gen();
 		join_none
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
 
 		forever begin
 			seq_item_port.get_next_item(req);
@@ -118,27 +116,24 @@ class m_axi_driver extends uvm_driver#(m_axi_tx);
 		cur = tx.user_start_addr;
 		rem = tx.user_total_bytes;
 
-<<<<<<< HEAD
        // Command / Address Channel (AW/AR)
 
         begin : cmd_thread
-=======
 		// split transaction based on 4KB boundary and maximum burst size
 		while(rem > 0) begin
 			to4k = 4096 - cur[11:0];
 			bb = rem;
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
 
 			if(to4k < bb) bb = to4k;
 			if(bb > 1024) bb = 1024;
 
-<<<<<<< HEAD
+
             vif.drv_cb.m_axi_awready <= 1'b1;
             vif.drv_cb.m_axi_arready <= 1'b1;
-=======
+
 			len = ((bb + (`DATA_WIDTH/8) - 1) / (`DATA_WIDTH/8)) - 1;
 			tot_beats = tot_beats + len + 1;
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
+
 
 			if(tx.user_rnw) begin
 				rd_len_q.push_back(len);
@@ -259,20 +254,15 @@ class m_axi_driver extends uvm_driver#(m_axi_tx);
 			end
 		end
 	endtask
-
-
-<<<<<<< HEAD
        
         // Data Channel (W/B or R)
         
         begin : data_thread
 		            //---------------- WRITE DATA ----------------
             if (req.user_rnw == 1'b0) begin
-=======
 	// generate write response
 	task b_channel();
 		int r;
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
 
 		forever begin
 			wait(b_pend > 0);
