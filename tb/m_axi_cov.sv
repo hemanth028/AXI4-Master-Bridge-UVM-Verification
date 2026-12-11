@@ -56,10 +56,9 @@ class m_axi_cov extends uvm_subscriber #(m_axi_tx);
         }
 
 
-<<<<<<< HEAD
+
         rnw_x_burst: cross cp_rnw, cp_burst;
         rnw_x_bytes: cross cp_rnw, cp_total_bytes;
-=======
         cp_align: coverpoint tx.user_start_addr[1:0] {
             bins aligned   = {2'b00};
             bins unaligned = {[2'b01:2'b11]};
@@ -78,7 +77,6 @@ class m_axi_cov extends uvm_subscriber #(m_axi_tx);
 
         rnw_x_burst : cross cp_rnw, cp_burst;
         rnw_x_bytes : cross cp_rnw, cp_total_bytes;
->>>>>>> 3a8f800 (Testing has been done with bug insertions and tb has been improvized with the assistance of ai)
         rnw_x_4k    : cross cp_rnw, cp_cross4k;
         burst_x_4k  : cross cp_burst, cp_cross4k;
         wr_x_bresp  : cross cp_rnw, cp_bresp { ignore_bins rd = binsof(cp_rnw.read_trans);  }
