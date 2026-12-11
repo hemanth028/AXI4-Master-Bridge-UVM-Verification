@@ -74,8 +74,6 @@ A UVM subscriber (`m_axi_cov`) holds the covergroup.
 
 **Crosses:** direction × burst, direction × size, direction × 4KB-crossing, burst × 4KB-crossing, write × bresp, read × rresp.
 
-Functional coverage: 
-
 ---
 
 ## Testing
