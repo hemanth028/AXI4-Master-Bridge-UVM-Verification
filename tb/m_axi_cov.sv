@@ -39,9 +39,7 @@ class m_axi_cov extends uvm_subscriber #(m_axi_tx);
             bins slverr_resp = {2'b10};
             bins decerr_resp = {2'b11};
         }
-
-<<<<<<< Updated upstream
-        cp_cross4k: coverpoint ((tx.user_start_addr[11:0] + tx.user_total_bytes) > 4096) {
+      cp_cross4k: coverpoint ((tx.user_start_addr[11:0] + tx.user_total_bytes) > 4096) {
             bins no_cross = {1'b0};
             bins crosses  = {1'b1};
         }
@@ -56,8 +54,8 @@ class m_axi_cov extends uvm_subscriber #(m_axi_tx);
 
         rnw_x_burst: cross cp_rnw, cp_burst;
         rnw_x_bytes: cross cp_rnw, cp_total_bytes;
-=======
->>>>>>> Stashed changes
+
+
         cp_align: coverpoint tx.user_start_addr[1:0] {
             bins aligned   = {2'b00};
             bins unaligned = {[2'b01:2'b11]};
