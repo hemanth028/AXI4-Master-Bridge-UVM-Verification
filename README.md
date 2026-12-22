@@ -66,7 +66,7 @@ A UVM subscriber (`m_axi_cov`) holds the covergroup.
 **Coverpoints:**
 - Read vs. write direction
 - Burst type (`FIXED`, `INCR`, `WRAP`)
-- Payload size ranges: tiny, small, medium, large, xl (129–1024), huge (1025–4096), jumbo (4097–8192)
+- Payload size ranges: tiny, small, medium, large,jumbo (4097–8192)
 - Write response code (sampled for writes only) and read response code (sampled for reads only): `OKAY`, `SLVERR`, `DECERR`
 - Start address alignment
 - 4KB boundary crossing
@@ -76,6 +76,7 @@ A UVM subscriber (`m_axi_cov`) holds the covergroup.
 ---
 
 ## Coverage Results
+<img width="1661" height="925" alt="{5DD69F08-D9E6-4F82-A20D-1B7DD798F542}" src="https://github.com/user-attachments/assets/2860ae8e-df8d-40a9-a752-a9a45911be34" />
 
 Code coverage is collected on the DUT only; the testbench is compiled without coverage.
 
