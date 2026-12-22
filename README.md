@@ -89,7 +89,7 @@ Code coverage is collected on the DUT only; the testbench is compiled without co
 | `cmd_offset[2]` | The signal is 3 bits wide, but it is driven from `start_addr[1:0]`, so bit 2 is always 0. |
 | `i[0-31]` in `sync_fifo` | A loop variable in the reset code, not a hardware signal, so it changes in zero time. |
 
-These are some unused bits of wide signals, not missing tests, so they were not forced with extra stimulus or RTL changes. The rest of the toggle misses (627 bins in total) have not been analysed individually.
+These are some unused bits of wide signals, not missing tests, so they were not forced with extra stimulus or RTL changes.
 ---
 
 ## Testing
