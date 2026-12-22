@@ -73,7 +73,22 @@ A UVM subscriber (`m_axi_cov`) holds the covergroup.
 - Write strobe pattern (all bytes / partial / none)
 
 **Crosses:** direction × burst, direction × size, direction × 4KB-crossing, burst × 4KB-crossing, write × bresp, read × rresp.
+---
 
+## Coverage Results
+
+Code coverage is collected on the DUT only; the testbench is compiled without coverage.
+
+**Toggle coverage:** Toggle coverage checks that every bit of every signal has gone from 0 to 1 and back to 0. The 74.79% is lower than the other numbers because some bits can never change, whatever the test. Examples from the report:
+
+| Signal | Why it never toggles |
+|---|---|
+| `burst_bytes[11-31]` | The signal is 32 bits wide, but a burst is capped at 1024 bytes, so only bits 0 to 10 are ever used. |
+| `rem_bytes[13-31]` | Also 32 bits wide, but the tests send at most 8192 bytes, so the top bits stay 0. |
+| `cmd_offset[2]` | The signal is 3 bits wide, but it is driven from `start_addr[1:0]`, so bit 2 is always 0. |
+| `i[0-31]` in `sync_fifo` | A loop variable in the reset code, not a hardware signal, so it changes in zero time. |
+
+These are some unused bits of wide signals, not missing tests, so they were not forced with extra stimulus or RTL changes. The rest of the toggle misses (627 bins in total) have not been analysed individually.
 ---
 
 ## Testing
